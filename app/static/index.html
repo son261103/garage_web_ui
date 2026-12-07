@@ -1,386 +1,791 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="vi" class="dark">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<meta name="color-scheme" content="light dark" />
-<title>Garage Web UI — Quản trị kho lưu trữ</title>
-<script src="https://cdn.tailwindcss.com"></script>
+<meta name="color-scheme" content="dark light" />
+<title>Garage Console — Quản trị S3 Storage</title>
 <script>
-  tailwind.config = {
-    darkMode: 'class',
-    theme: {
-      extend: {
-        colors: {
-          primary: {50:'#fdf2f8',100:'#fce7f3',200:'#fbcfe8',300:'#f9a8d4',400:'#f472b6',500:'#ec4899',600:'#db2777',700:'#be185d'}
-        },
-        fontFamily: { sans: ['"Be Vietnam Pro"','system-ui','-apple-system','Segoe UI','sans-serif'] }
-      }
-    }
-  }
+  (function () {
+    try {
+      var saved = localStorage.getItem('garage-ui-theme');
+      var dark = saved ? saved === 'dark' : true;
+      document.documentElement.classList.toggle('dark', dark);
+    } catch (e) {}
+  })();
 </script>
-<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
-<link rel="stylesheet" href="/static/style.css" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/static/style.css?v=3" />
+<script src="/static/lucide.min.js"></script>
 </head>
 <body>
 <div class="app">
 
-  <!-- ============ TOPBAR: logo + tên trang + profile & cài đặt ============ -->
-  <header class="topbar">
-    <button class="menu-btn" id="menuBtn" type="button" aria-label="Mở menu"><i data-lucide="menu" class="w-5 h-5"></i></button>
-    <div class="brand">
-      <span class="logo-badge" aria-hidden="true"><i data-lucide="database"></i></span>
-      <span class="logo-name">Garage</span>
-    </div>
-    <span class="brand-sep" aria-hidden="true"></span>
-    <div class="crumb"><span class="cur" id="crumbCur">Tổng quan</span></div>
-    <div class="spacer"></div>
-    <div class="profile-wrap">
-      <button class="profile-btn" type="button" id="profileBtn" aria-haspopup="true" aria-expanded="false" aria-label="Mở menu hồ sơ và cài đặt">
-        <span class="avatar" aria-hidden="true"><i data-lucide="user"></i></span>
-        <span class="profile-name">Admin</span>
-      </button>
-      <div class="profile-menu" id="profileMenu" role="menu" aria-label="Hồ sơ và cài đặt">
-        <div class="pm-head">
-          <span class="avatar lg" aria-hidden="true"><i data-lucide="user"></i></span>
-          <div>
-            <div class="pm-name">Admin</div>
-            <div class="pm-sub">Quản trị viên</div>
-          </div>
-        </div>
-        <div class="cluster-card">
-          <div class="cluster-top"><span id="healthBadge" class="badge badge-muted"><span class="dot"></span> Đang kiểm tra…</span><span class="live-tag">LIVE</span></div>
-          <div class="cluster-meta mono">node 3ca9e56e…f0c6 · dc1</div>
-          <div class="bar"><i id="pmStorageBar" style="width:0%"></i></div>
-          <div class="cluster-nums"><span id="pmStorageLabel">— / — đã dùng</span><b id="pmStoragePct">—</b></div>
-        </div>
-        <div class="pm-label">Giao diện</div>
-        <div class="toggle" role="group" aria-label="Chế độ sáng tối">
-          <button type="button" id="themeLight"><i data-lucide="sun"></i> Sáng</button>
-          <button type="button" id="themeDark"><i data-lucide="moon"></i> Tối</button>
-        </div>
-        <div class="pm-label">Cài đặt</div>
-        <button class="pm-item" type="button" data-goto="keys"><i data-lucide="key-round"></i> Khóa &amp; quyền</button>
-        <button class="pm-item" type="button" data-goto="layout"><i data-lucide="network"></i> Bố cục cluster</button>
-        <button class="pm-item" type="button" data-goto="install"><i data-lucide="download"></i> Cài lên server</button>
+  <!-- ============ SIDEBAR ============ -->
+  <aside class="sidebar" id="sidebar" aria-label="Điều hướng chính">
+    <div class="sidebar-head">
+      <div class="logo-mark" aria-hidden="true"><i data-lucide="database"></i></div>
+      <div class="logo-text">
+        <div class="logo-title">Garage</div>
+        <div class="logo-sub" id="sidebarVersion">S3 Object Storage</div>
       </div>
     </div>
-  </header>
 
-  <div class="body-row">
-    <!-- ============ SIDEBAR: chỉ còn menu điều hướng ============ -->
-    <aside class="sidebar" id="sidebar" aria-label="Điều hướng chính">
-      <nav class="sidebar-nav" id="nav"></nav>
-    </aside>
-    <div class="scrim" id="scrim"></div>
+    <nav class="sidebar-nav" id="nav"></nav>
 
-    <!-- ============ MAIN ============ -->
-    <div class="main">
-      <main class="content" id="contentScroll">
+    <div class="sidebar-foot">
+      <div class="cluster-mini">
+        <div class="cluster-mini-top">
+          <span id="healthBadge" class="badge badge-muted"><span class="dot"></span> Đang kết nối…</span>
+          <span id="sidebarZone" class="mono" style="font-size:11px;color:var(--muted)">—</span>
+        </div>
+        <div class="cluster-mini-meta">
+          <i data-lucide="server"></i>
+          <span id="sidebarNode" class="mono truncate">Đang tải…</span>
+        </div>
+        <div class="progress" style="margin-top:8px"><i id="sidebarStorageBar" style="width:0%"></i></div>
+        <div class="cluster-mini-nums">
+          <span id="sidebarStorageLabel">— / —</span>
+          <strong id="sidebarStoragePct">0%</strong>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="scrim" id="scrim"></div>
 
-        <!-- TỔNG QUAN -->
+  <!-- ============ MAIN COLUMN ============ -->
+  <div class="main-col">
+    <header class="topbar">
+      <button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="Mở menu">
+        <i data-lucide="menu"></i>
+      </button>
+
+      <div class="topbar-crumb">
+        <span class="topbar-title" id="crumbTitle">Tổng quan</span>
+        <span class="topbar-sep">/</span>
+        <span class="topbar-sub truncate" id="crumbSub">Trạng thái cluster &amp; dung lượng</span>
+      </div>
+
+      <div class="topbar-spacer"></div>
+
+      <div class="topbar-actions">
+        <button class="endpoint-pill" id="copyEndpointBtn" type="button" data-tip="Sao chép S3 Endpoint" data-tip-pos="bottom">
+          <i data-lucide="link-2"></i>
+          <span class="mono" id="s3EndpointLabel">:3900</span>
+          <i data-lucide="copy" style="width:12px;height:12px;color:var(--muted)"></i>
+        </button>
+
+        <button class="icon-btn" id="refreshBtn" type="button" data-tip="Làm mới dữ liệu" data-tip-pos="bottom" aria-label="Làm mới">
+          <i data-lucide="refresh-cw"></i>
+        </button>
+
+        <button class="icon-btn" id="themeBtn" type="button" data-tip="Đổi giao diện Sáng / Tối" data-tip-pos="bottom" aria-label="Đổi giao diện">
+          <i data-lucide="sun" id="themeIcon"></i>
+        </button>
+      </div>
+    </header>
+
+    <main class="content-scroll" id="contentScroll">
+      <div class="view-container">
+
+        <!-- ============ TỔNG QUAN ============ -->
         <section id="view-dashboard" class="view active" aria-label="Tổng quan">
-          <div class="page-head">
-            <div class="ph-text">
-              <h1>Tổng quan</h1>
-              <p>Server roser · Tailscale 100.85.120.39 · thư mục <span class="mono">/opt/garage</span></p>
-            </div>
-            <div class="ph-actions">
-              <button id="refreshBtn" class="btn-secondary"><i data-lucide="refresh-cw"></i> Làm mới</button>
-            </div>
-          </div>
           <div id="globalAlert"></div>
-          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4" id="statCards"></div>
-          <div class="grid lg:grid-cols-3 gap-4">
-            <div class="card lg:col-span-2">
-              <div class="flex items-center justify-between mb-3">
-                <h2 class="card-title"><i data-lucide="hard-drive"></i> Dung lượng lưu trữ</h2>
-                <span id="storageLabel" class="text-sm text-slate-500"></span>
-              </div>
-              <div class="bar" style="height:8px"><i id="storageBar" style="width:0%"></i></div>
-              <p id="storageNote" class="text-sm text-slate-500 dark:text-slate-400 mt-3"></p>
-              <div class="grid sm:grid-cols-3 gap-3 mt-4 text-sm" id="nodeCards"></div>
-            </div>
-            <div class="card">
-              <h2 class="card-title mb-3"><i data-lucide="activity"></i> Tình trạng node</h2>
-              <div id="healthBox" class="space-y-2 text-sm"></div>
-            </div>
-          </div>
-          <div class="card">
-            <h2 class="card-title mb-2"><i data-lucide="zap"></i> Bắt đầu nhanh</h2>
-            <ol class="list-decimal ml-5 space-y-1.5 text-sm text-slate-600 dark:text-slate-300">
-              <li>Tạo bucket ở tab <b>Buckets</b> (vd: <code>media</code>).</li>
-              <li>Tạo key ở tab <b>Khóa &amp; quyền</b>, lưu lại Secret key chỉ hiện 1 lần.</li>
-              <li>Gán quyền đọc/ghi cho key trên bucket đó.</li>
-              <li>Mở tab <b>File &amp; ảnh</b> — giao diện tự dùng key vừa tạo, không cần điền gì vào <code>.env</code> hay chạy lại container.</li>
-            </ol>
-          </div>
-        </section>
 
-        <!-- BUCKETS -->
-        <section id="view-buckets" class="view" aria-label="Buckets">
-          <div class="page-head">
-            <div class="ph-text">
-              <h1>Buckets</h1>
-              <p>Tương đương lệnh <span class="mono">garage bucket create / list / delete</span></p>
-            </div>
-            <div class="ph-actions">
-              <button class="btn-primary" onclick="openBucketDialog()"><i data-lucide="plus"></i> Tạo bucket</button>
-            </div>
-          </div>
-          <div class="inline-search">
-            <i data-lucide="search"></i>
-            <input id="bucketSearch" type="search" placeholder="Tìm bucket…" aria-label="Tìm bucket" />
-          </div>
-          <div id="bucketList" class="grid sm:grid-cols-2 xl:grid-cols-3 gap-4"></div>
-          <div id="bucketEmpty" class="empty hidden">
-            <i data-lucide="archive" class="w-10 h-10 text-slate-300 dark:text-slate-600 mx-auto"></i>
-            <p class="font-semibold mt-2">Chưa có bucket nào</p>
-            <p class="text-sm text-slate-500">Nhấn “Tạo bucket” để tạo bucket đầu tiên, vd: media.</p>
-          </div>
-        </section>
+          <div class="grid-4" id="statCards"></div>
 
-        <!-- KHÓA & QUYỀN -->
-        <section id="view-keys" class="view" aria-label="Khóa và quyền">
-          <div class="page-head">
-            <div class="ph-text">
-              <h1>Khóa &amp; quyền</h1>
-              <p>Mỗi key là 1 tài khoản riêng cho 1 ứng dụng. Đừng dùng chung 1 key cho mọi nơi.</p>
-            </div>
-            <div class="ph-actions">
-              <button class="btn-primary" onclick="openKeyDialog()"><i data-lucide="key-round"></i> Tạo key</button>
-            </div>
-          </div>
-          <div id="keyList" class="space-y-3"></div>
-          <div id="keyEmpty" class="empty hidden">
-            <i data-lucide="key-round" class="w-10 h-10 text-slate-300 dark:text-slate-600 mx-auto"></i>
-            <p class="font-semibold mt-2">Chưa có key nào</p>
-            <p class="text-sm text-slate-500">Tạo key rồi gán quyền cho bucket để ứng dụng dùng được S3.</p>
-          </div>
-        </section>
-
-        <!-- FILE & ẢNH -->
-        <section id="view-objects" class="view" aria-label="File và ảnh">
-          <div class="page-head">
-            <div class="ph-text">
-              <h1>File &amp; ảnh</h1>
-              <p>Duyệt object theo bucket · tương đương <span class="mono">garage bucket list-objects</span></p>
-            </div>
-            <div class="ph-actions">
-              <label class="btn-secondary cursor-pointer"><i data-lucide="upload"></i> Tải lên<input id="uploadInput" type="file" multiple class="hidden" onchange="uploadFiles(this.files)" /></label>
-            </div>
-          </div>
-          <div id="s3Warning"></div>
-          <div class="card">
-            <div id="s3KeyBar" class="hidden flex flex-wrap items-center gap-2 text-sm mb-3"></div>
-            <div class="flex flex-wrap gap-3 items-center">
-              <select id="objBucket" class="input w-auto min-w-[180px]" onchange="onBucketChange()"></select>
-              <div class="flex items-center gap-1 text-sm font-medium flex-1 min-w-[200px]" id="breadcrumb"></div>
-              <div class="inline-search">
-                <i data-lucide="search"></i>
-                <input id="objSearch" type="search" placeholder="Tìm theo tên file…" oninput="loadObjects()" />
-              </div>
-            </div>
-            <div id="uploadProgress" class="hidden mt-3 text-sm"></div>
-          </div>
-          <div id="objectList" class="card !p-0 overflow-hidden"></div>
-          <div id="objectEmpty" class="empty hidden">
-            <i data-lucide="folder-open" class="w-10 h-10 text-slate-300 dark:text-slate-600 mx-auto"></i>
-            <p class="font-semibold mt-2">Thư mục này trống</p>
-            <p class="text-sm text-slate-500">Nhấn “Tải lên” để đẩy file đầu tiên vào đây.</p>
-          </div>
-        </section>
-
-        <!-- BỐ CỤC -->
-        <section id="view-layout" class="view" aria-label="Bố cục cluster">
-          <div class="page-head">
-            <div class="ph-text">
-              <h1>Bố cục</h1>
-              <p>Layout của cluster · tương đương lệnh <span class="mono">garage layout show</span></p>
-            </div>
-            <div class="ph-actions">
-              <button class="btn-secondary" onclick="copyString('docker compose exec garage /garage layout show','Đã sao chép lệnh layout show.')"><i data-lucide="copy"></i> Chép lệnh layout show</button>
-            </div>
-          </div>
-          <div class="card">
-            <h2 class="card-title mb-1"><i data-lucide="network"></i> Bố cục cluster (layout)</h2>
-            <p class="text-sm text-slate-500 dark:text-slate-400 mb-4">Layout cho Garage biết node nào chứa bao nhiêu dữ liệu, ở zone nào. Chỉ xem ở đây — không đổi layout từ giao diện này để tránh làm hỏng cluster.</p>
-            <div id="layoutBox" class="text-sm"></div>
-          </div>
-          <div class="card">
-            <h2 class="card-title mb-3"><i data-lucide="server"></i> Node trong cluster</h2>
-            <div id="layoutNodes" class="overflow-x-auto"></div>
-          </div>
-        </section>
-
-        <!-- CÀI LÊN SERVER -->
-        <section id="view-install" class="view" aria-label="Cài lên server">
-          <div class="page-head">
-            <div class="ph-text">
-              <h1>Cài lên server</h1>
-              <p>Đưa giao diện này lên roser cạnh Garage · UI chạy ở port <span class="mono">:3910</span>, chỉ qua Tailscale</p>
-            </div>
-            <div class="ph-actions">
-              <button class="btn-secondary" onclick="copyString('cd /opt/garage && bash admin-ui/update.sh','Đã sao chép lệnh cập nhật.')"><i data-lucide="copy"></i> Chép lệnh cập nhật</button>
-            </div>
-          </div>
-          <div class="cols">
-            <div class="card">
-              <div class="step">
-                <div class="step-n">1</div>
-                <div class="step-body">
-                  <h4>Lấy code mới nhất về server</h4>
-                  <p>Lần đầu clone repo vào <span class="mono">/opt/garage/admin-ui</span>, các lần sau chỉ cần <span class="mono">git pull</span>.</p>
-                  <div class="codeblock">cd /opt/garage
-git clone https://github.com/son261103/garage_web_ui.git admin-ui</div>
-                </div>
-              </div>
-              <div class="step">
-                <div class="step-n">2</div>
-                <div class="step-body">
-                  <h4>File docker-compose đầy đủ đã có sẵn trong repo</h4>
-                  <p><span class="mono">docker-compose.yml</span> trong repo gồm cả 2 service <span class="mono">garage</span> + <span class="mono">admin-ui</span>. Service admin-ui đọc Admin Token từ <span class="mono">.env</span> sẵn có, gọi Admin API nội bộ :3903 — không mở thêm port ra ngoài Tailscale.</p>
-                  <div class="codeblock">cp admin-ui/docker-compose.yml docker-compose.yml
-# hoặc chạy script kiểm tra + build + chạy:
-bash admin-ui/install.sh</div>
-                </div>
-              </div>
-              <div class="step">
-                <div class="step-n">3</div>
-                <div class="step-body">
-                  <h4>Cập nhật + chạy lại chỉ 1 lệnh</h4>
-                  <p>Script tự pull code mới, pull image Garage mới, build lại giao diện rồi chạy lại cả 2 container. Không xóa dữ liệu trong <span class="mono">meta/</span> và <span class="mono">data/</span>.</p>
-                  <div class="codeblock">cd /opt/garage
-bash admin-ui/update.sh</div>
-                  <button class="btn-secondary" style="margin-top:8px" onclick="copyString('cd /opt/garage && bash admin-ui/update.sh','Đã sao chép lệnh cập nhật.')">Sao chép cụm lệnh này</button>
-                </div>
-              </div>
-              <div class="step">
-                <div class="step-n">4</div>
-                <div class="step-body">
-                  <h4>Mở giao diện</h4>
-                  <p>Từ máy đã join Tailscale, mở <span class="mono">http://100.85.120.39:3910</span>. Kiểm tra nhanh tình trạng:</p>
-                  <div class="codeblock">curl http://100.85.120.39:3910/api/health</div>
-                </div>
-              </div>
-            </div>
+          <div class="grid-main-side">
             <div class="stack">
               <div class="card">
-                <h3><i data-lucide="circle-check"></i> Checklist sau khi cài</h3>
+                <div class="card-head">
+                  <h2 class="card-title"><i data-lucide="hard-drive"></i> Dung lượng Cluster &amp; Ổ đĩa</h2>
+                  <span id="storageLabel" class="mono" style="font-size:12.5px;color:var(--muted)">—</span>
+                </div>
+                <div class="progress lg" id="storageProgressWrap"><i id="storageBar" style="width:0%"></i></div>
+                <p id="storageNote" style="font-size:12.5px;color:var(--muted);margin:10px 0 0"></p>
+                <div class="grid-2" id="diskCards" style="margin-top:12px"></div>
+              </div>
+
+              <div class="card">
+                <div class="card-head">
+                  <h2 class="card-title"><i data-lucide="server"></i> Danh sách Node</h2>
+                  <button class="btn btn-ghost btn-sm" type="button" onclick="switchTab('layout')">
+                    <i data-lucide="network"></i> Chi tiết bố cục
+                  </button>
+                </div>
+                <div id="nodeCards" class="stack"></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h2 class="card-title"><i data-lucide="activity"></i> Sức khỏe &amp; Quorum</h2>
+                <span id="apiVersionTag" class="badge badge-accent">API v2</span>
+              </div>
+              <div id="healthBox" class="kv-list"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2 class="card-title"><i data-lucide="sparkles"></i> Quy trình thiết lập nhanh</h2>
+              <span id="flowSummary" class="badge badge-muted">—</span>
+            </div>
+            <div class="flow-list" id="flowSteps"></div>
+          </div>
+        </section>
+
+        <!-- ============ BUCKETS ============ -->
+        <section id="view-buckets" class="view" aria-label="Buckets">
+          <div class="page-head">
+            <div class="page-head-info">
+              <h1>Buckets</h1>
+              <p>Quản lý kho chứa S3, hạn mức dung lượng, website tĩnh và key được cấp quyền.</p>
+            </div>
+            <div class="page-head-actions">
+              <div class="search-box">
+                <i data-lucide="search"></i>
+                <input id="bucketSearch" class="input" type="search" placeholder="Lọc theo tên bucket…" aria-label="Tìm bucket" />
+              </div>
+              <button class="btn btn-primary" type="button" onclick="openCreateBucketDialog()">
+                <i data-lucide="plus"></i> Tạo bucket
+              </button>
+            </div>
+          </div>
+
+          <div id="bucketList" class="grid-3"></div>
+          <div id="bucketEmpty" class="card empty-state hidden">
+            <div class="empty-icon"><i data-lucide="archive"></i></div>
+            <p class="empty-title">Chưa có bucket nào</p>
+            <p class="empty-desc">Tạo bucket đầu tiên (ví dụ <code>media</code> hoặc <code>assets</code>) để bắt đầu lưu trữ file qua S3.</p>
+            <button class="btn btn-primary" type="button" style="margin-top:6px" onclick="openCreateBucketDialog()">
+              <i data-lucide="plus"></i> Tạo bucket đầu tiên
+            </button>
+          </div>
+        </section>
+
+        <!-- ============ KHÓA & QUYỀN ============ -->
+        <section id="view-keys" class="view" aria-label="Khóa và quyền">
+          <div class="page-head">
+            <div class="page-head-info">
+              <h1>Khóa &amp; quyền truy cập</h1>
+              <p>Mỗi ứng dụng nên dùng một Access Key riêng. Bật/tắt quyền Đọc, Ghi, Chủ trực tiếp trên từng bucket.</p>
+            </div>
+            <div class="page-head-actions">
+              <div class="search-box">
+                <i data-lucide="search"></i>
+                <input id="keySearch" class="input" type="search" placeholder="Lọc theo tên hoặc Key ID…" aria-label="Tìm key" />
+              </div>
+              <button class="btn btn-primary" type="button" onclick="openCreateKeyDialog()">
+                <i data-lucide="plus"></i> Tạo key
+              </button>
+            </div>
+          </div>
+
+          <div id="keyList" class="stack"></div>
+          <div id="keyEmpty" class="card empty-state hidden">
+            <div class="empty-icon"><i data-lucide="key-round"></i></div>
+            <p class="empty-title">Chưa có Access Key nào</p>
+            <p class="empty-desc">Tạo key S3 và gán quyền cho bucket để ứng dụng hoặc trình duyệt file có thể truy cập.</p>
+            <button class="btn btn-primary" type="button" style="margin-top:6px" onclick="openCreateKeyDialog()">
+              <i data-lucide="key-round"></i> Tạo key đầu tiên
+            </button>
+          </div>
+        </section>
+
+        <!-- ============ FILE & ẢNH ============ -->
+        <section id="view-objects" class="view" aria-label="File và ảnh">
+          <div class="page-head">
+            <div class="page-head-info">
+              <h1>File &amp; ảnh</h1>
+              <p>Duyệt, kéo-thả tải lên, xem trước và quản lý object trực tiếp trong bucket S3.</p>
+            </div>
+            <div class="page-head-actions">
+              <button class="icon-btn" type="button" id="newFolderBtn" onclick="openFolderDialog()" data-tip="Tạo thư mục mới" aria-label="Tạo thư mục mới">
+                <i data-lucide="folder-plus"></i>
+              </button>
+              <label class="btn btn-primary" id="uploadLabel" style="cursor:pointer">
+                <i data-lucide="upload"></i> Tải lên
+                <input id="uploadInput" type="file" multiple class="hidden" onchange="uploadFiles(this.files)" />
+              </label>
+            </div>
+          </div>
+
+          <div id="s3Warning"></div>
+
+          <div class="explorer-card" id="explorerCard">
+            <div class="drop-overlay">
+              <i data-lucide="cloud-upload"></i>
+              <span>Thả file vào đây để tải lên bucket</span>
+            </div>
+
+            <!-- Context Bar: Bucket + Key + Permissions -->
+            <div class="explorer-context">
+              <div class="context-group">
+                <i data-lucide="archive"></i>
+                <span>Bucket</span>
+                <select id="objBucket" class="select select-sm" style="min-width:160px" onchange="onBucketChange()"></select>
+              </div>
+
+              <span class="context-divider"></span>
+
+              <div class="context-group" id="s3KeyGroup">
+                <i data-lucide="key-round"></i>
+                <span>Key S3</span>
+                <select id="s3KeySelect" class="select select-sm" style="min-width:170px" onchange="onS3KeyChange()"></select>
+              </div>
+
+              <div id="objPermBadges" style="display:flex;align-items:center;gap:5px;flex-wrap:wrap"></div>
+
+              <div style="margin-left:auto;display:flex;align-items:center;gap:6px" id="objQuickGrant"></div>
+            </div>
+
+            <!-- Path & Controls Toolbar -->
+            <div class="explorer-toolbar">
+              <div class="breadcrumb" id="breadcrumb"></div>
+
+              <div class="search-box" style="width:220px">
+                <i data-lucide="search"></i>
+                <input id="objSearch" class="input" style="height:32px;font-size:12.5px" type="search" placeholder="Tìm file trong bucket…" />
+              </div>
+
+              <div class="icon-bar">
+                <button class="icon-btn sm active" id="viewListBtn" type="button" onclick="setObjView('list')" data-tip="Dạng danh sách" aria-label="Dạng danh sách">
+                  <i data-lucide="list"></i>
+                </button>
+                <button class="icon-btn sm" id="viewGridBtn" type="button" onclick="setObjView('grid')" data-tip="Dạng lưới" aria-label="Dạng lưới">
+                  <i data-lucide="layout-grid"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Upload progress -->
+            <div id="uploadProgress" class="hidden" style="padding:9px 16px;border-bottom:1px solid var(--border);background:var(--info-soft);color:var(--info);font-size:12.5px;font-weight:600"></div>
+
+            <!-- Bulk Selection Bar -->
+            <div id="bulkBar" class="bulk-bar hidden">
+              <span id="bulkCount">Đã chọn 0 mục</span>
+              <div class="icon-bar">
+                <button class="btn btn-danger-soft btn-sm" type="button" onclick="deleteSelectedObjects()">
+                  <i data-lucide="trash-2"></i> Xóa đã chọn
+                </button>
+                <button class="icon-btn sm" type="button" onclick="clearObjSelection()" data-tip="Bỏ chọn" aria-label="Bỏ chọn">
+                  <i data-lucide="x"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Object Content -->
+            <div id="objectList"></div>
+            <div id="objectEmpty" class="empty-state hidden">
+              <div class="empty-icon"><i data-lucide="folder-open"></i></div>
+              <p class="empty-title" id="objectEmptyTitle">Thư mục này đang trống</p>
+              <p class="empty-desc" id="objectEmptyDesc">Kéo thả file vào khung này hoặc nhấn “Tải lên” để thêm dữ liệu.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ BỐ CỤC CLUSTER ============ -->
+        <section id="view-layout" class="view" aria-label="Bố cục cluster">
+          <div class="page-head">
+            <div class="page-head-info">
+              <h1>Bố cục Cluster</h1>
+              <p>Phân bổ partition, zone redundancy và dung lượng lưu trữ của từng node trong Garage.</p>
+            </div>
+            <div class="page-head-actions">
+              <button class="btn btn-secondary" type="button" onclick="copyString('docker compose exec garage /garage layout show', 'Đã sao chép lệnh layout show.')">
+                <i data-lucide="terminal"></i> Chép lệnh CLI
+              </button>
+            </div>
+          </div>
+
+          <div class="grid-4" id="layoutStats"></div>
+
+          <div class="card card-flush">
+            <div class="card-head" style="padding:14px 16px;margin:0;border-bottom:1px solid var(--border)">
+              <h2 class="card-title"><i data-lucide="server"></i> Vai trò các Node trong Layout</h2>
+              <span id="layoutStagedTag" class="badge badge-ok">Đã đồng bộ</span>
+            </div>
+            <div id="layoutNodes"></div>
+          </div>
+
+          <div class="banner info">
+            <i data-lucide="shield-check"></i>
+            <div class="banner-body">
+              <p class="banner-title">Chế độ chỉ đọc an toàn</p>
+              <p class="banner-text">Thay đổi layout (assign / apply) chỉ nên thực hiện qua CLI (<code>garage layout assign</code> &rarr; <code>garage layout apply</code>) để tránh ảnh hưởng dữ liệu đang phân tán trên cluster.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ CÀI LÊN SERVER ============ -->
+        <section id="view-install" class="view" aria-label="Cài lên server">
+          <div class="page-head">
+            <div class="page-head-info">
+              <h1>Cài đặt &amp; Vận hành</h1>
+              <p>Hướng dẫn triển khai và cập nhật Garage Web UI cạnh Garage trên server qua Tailscale.</p>
+            </div>
+            <div class="page-head-actions">
+              <button class="btn btn-secondary" type="button" onclick="copyString('cd /opt/garage && bash admin-ui/update.sh', 'Đã sao chép lệnh cập nhật.')">
+                <i data-lucide="copy"></i> Chép lệnh cập nhật
+              </button>
+            </div>
+          </div>
+
+          <div class="grid-main-side">
+            <div class="card">
+              <div class="step-list">
+                <div class="step-item">
+                  <div class="step-badge">1</div>
+                  <div class="step-body">
+                    <h4>Lấy mã nguồn về server</h4>
+                    <p>Clone repo vào <code>/opt/garage/admin-ui</code> ở lần đầu; các lần sau chỉ cần <code>git pull</code>.</p>
+                    <div class="code-wrap">
+                      <pre class="codeblock">cd /opt/garage
+git clone https://github.com/son261103/garage_web_ui.git admin-ui</pre>
+                      <button class="icon-btn sm code-copy" type="button" onclick="copyString('cd /opt/garage && git clone https://github.com/son261103/garage_web_ui.git admin-ui', 'Đã sao chép lệnh clone.')" data-tip="Sao chép">
+                        <i data-lucide="copy"></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="step-item">
+                  <div class="step-badge">2</div>
+                  <div class="step-body">
+                    <h4>Cấu hình Docker Compose</h4>
+                    <p>File <code>docker-compose.yml</code> chạy cả 2 service <code>garage</code> và <code>admin-ui</code>. Admin Token được đọc từ <code>.env</code> và chỉ gọi nội bộ qua cổng <code>:3903</code>.</p>
+                    <div class="code-wrap">
+                      <pre class="codeblock">cp admin-ui/docker-compose.yml docker-compose.yml
+bash admin-ui/install.sh</pre>
+                      <button class="icon-btn sm code-copy" type="button" onclick="copyString('cp admin-ui/docker-compose.yml docker-compose.yml && bash admin-ui/install.sh', 'Đã sao chép lệnh cài đặt.')" data-tip="Sao chép">
+                        <i data-lucide="copy"></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="step-item">
+                  <div class="step-badge">3</div>
+                  <div class="step-body">
+                    <h4>Cập nhật nhanh bằng 1 lệnh</h4>
+                    <p>Tự pull code mới, build lại giao diện và khởi động lại container mà không ảnh hưởng dữ liệu trong <code>meta/</code> và <code>data/</code>.</p>
+                    <div class="code-wrap">
+                      <pre class="codeblock">cd /opt/garage
+bash admin-ui/update.sh</pre>
+                      <button class="icon-btn sm code-copy" type="button" onclick="copyString('cd /opt/garage && bash admin-ui/update.sh', 'Đã sao chép lệnh cập nhật.')" data-tip="Sao chép">
+                        <i data-lucide="copy"></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="step-item">
+                  <div class="step-badge">4</div>
+                  <div class="step-body">
+                    <h4>Kiểm tra kết nối</h4>
+                    <p>Từ thiết bị đã tham gia Tailscale, mở giao diện web ở cổng <code>:3910</code> hoặc gọi healthcheck:</p>
+                    <div class="code-wrap">
+                      <pre class="codeblock">curl http://100.85.120.39:3910/api/health</pre>
+                      <button class="icon-btn sm code-copy" type="button" onclick="copyString('curl http://100.85.120.39:3910/api/health', 'Đã sao chép lệnh kiểm tra.')" data-tip="Sao chép">
+                        <i data-lucide="copy"></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="stack">
+              <div class="card">
+                <div class="card-head">
+                  <h2 class="card-title"><i data-lucide="circle-check"></i> Checklist sau khi cài</h2>
+                </div>
                 <ul class="check-list">
-                  <li><i data-lucide="check"></i> Trang Tổng quan hiện đúng node <span class="mono">3ca9e56e</span>, zone dc1.</li>
-                  <li><i data-lucide="check"></i> Tạo bucket <span class="mono">media</span> rồi tạo key <span class="mono">app-key</span> và gán quyền đọc/ghi.</li>
-                  <li><i data-lucide="check"></i> Mở tab <span class="mono">File &amp; ảnh</span> — giao diện tự dùng key vừa tạo, không cần điền gì thêm vào <span class="mono">.env</span>.</li>
-                  <li><i data-lucide="check"></i> Port 3910 chỉ nghe qua Tailscale, không public ra internet.</li>
+                  <li>
+                    <i data-lucide="check"></i>
+                    <span>Trang <strong>Tổng quan</strong> hiển thị đúng trạng thái node <code id="installNodeId">3ca9e56e</code> và zone <code id="installZone">dc1</code>.</span>
+                  </li>
+                  <li>
+                    <i data-lucide="check"></i>
+                    <span>Tạo bucket (ví dụ <code>media</code>), tạo key (ví dụ <code>app-key</code>) và gán quyền Đọc/Ghi.</span>
+                  </li>
+                  <li>
+                    <i data-lucide="check"></i>
+                    <span>Mở tab <strong>File &amp; ảnh</strong> — hệ thống tự động chọn key có quyền trên bucket, không cần cấu hình thêm trong <code>.env</code>.</span>
+                  </li>
+                  <li>
+                    <i data-lucide="check"></i>
+                    <span>Cổng <code>:3910</code> chỉ truy cập qua mạng Tailscale nội bộ, không mở công khai ra Internet.</span>
+                  </li>
                 </ul>
               </div>
+
               <div class="card">
-                <h3><i data-lucide="info"></i> Cổng đang dùng trên roser</h3>
-                <div class="spec">
-                  <div class="row"><span class="k">S3 API</span><span class="v mono">:3900</span></div>
-                  <div class="row"><span class="k">RPC (nội bộ node)</span><span class="v mono">:3901</span></div>
-                  <div class="row"><span class="k">Admin API</span><span class="v mono">:3903</span></div>
-                  <div class="row"><span class="k">Web UI này</span><span class="v mono">:3910</span></div>
+                <div class="card-head">
+                  <h2 class="card-title"><i data-lucide="radio"></i> Cổng dịch vụ đang dùng</h2>
                 </div>
-                <p style="font-size:12.5px;color:var(--muted);margin:9px 0 0">File <span class="mono">garage.toml</span> và <span class="mono">.env</span> (quyền 600) giữ RPC Secret + Admin Token — không commit lên git, không gửi qua chat.</p>
+                <div class="kv-list">
+                  <div class="kv-row"><span class="kv-k">S3 API</span><span class="kv-v mono">:3900</span></div>
+                  <div class="kv-row"><span class="kv-k">RPC (nội bộ node)</span><span class="kv-v mono">:3901</span></div>
+                  <div class="kv-row"><span class="kv-k">Admin API (nội bộ)</span><span class="kv-v mono">:3903</span></div>
+                  <div class="kv-row"><span class="kv-k">Web UI Console</span><span class="kv-v mono">:3910</span></div>
+                </div>
+                <p style="font-size:12px;color:var(--muted);margin:12px 0 0;line-height:1.5">
+                  File <code>garage.toml</code> và <code>.env</code> (quyền <code>600</code>) chứa RPC Secret và Admin Token — tuyệt đối không commit lên Git.
+                </p>
               </div>
             </div>
           </div>
         </section>
 
-        <footer class="foot">Garage Web UI — giao diện quản trị cho Garage v2.4.1 trên server roser</footer>
-      </main>
+      </div>
+
+      <footer class="app-footer">
+        <span id="footerInfo">Garage Console · S3 Object Storage</span>
+        <span class="mono" id="footerMeta">API v2</span>
+      </footer>
+    </main>
+  </div>
+</div>
+
+<!-- ========================================================================
+     MODALS
+     ======================================================================== -->
+
+<!-- 1. Create Bucket Modal -->
+<div id="createBucketDialog" class="modal-backdrop hidden">
+  <form class="modal" onsubmit="event.preventDefault(); submitCreateBucket();">
+    <div class="modal-head">
+      <h3 class="modal-title"><i data-lucide="archive"></i> Tạo bucket mới</h3>
+      <button class="icon-btn sm" type="button" onclick="closeDialog('createBucketDialog')" aria-label="Đóng">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label class="field-label" for="newBucketName">Tên bucket (Global Alias)</label>
+        <input id="newBucketName" class="input mono" placeholder="vd: media, app-assets" maxlength="63" autocomplete="off" />
+        <p class="field-hint">3–63 ký tự: chữ thường, số, dấu <code>-</code> và dấu <code>.</code>, bắt đầu/kết thúc bằng chữ hoặc số.</p>
+        <p id="bucketNameError" class="field-error hidden"></p>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label class="field-label" for="newBucketMaxGB">Hạn mức dung lượng (GB)</label>
+          <input id="newBucketMaxGB" class="input" type="number" min="0" step="0.1" placeholder="Không giới hạn" />
+        </div>
+        <div class="field">
+          <label class="field-label" for="newBucketMaxObj">Số file tối đa</label>
+          <input id="newBucketMaxObj" class="input" type="number" min="0" step="1" placeholder="Không giới hạn" />
+        </div>
+      </div>
+
+      <div class="field" id="createBucketKeysSection">
+        <label class="field-label">
+          <span>Gán quyền ngay cho Key (tùy chọn)</span>
+          <span style="font-weight:400;color:var(--muted);font-size:11.5px">Có thể chỉnh sau</span>
+        </label>
+        <div id="createBucketKeyPicker" class="grant-picker"></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-secondary" type="button" onclick="closeDialog('createBucketDialog')">Hủy</button>
+      <button class="btn btn-primary" type="submit" id="createBucketSubmitBtn">
+        <i data-lucide="plus"></i> Tạo bucket
+      </button>
+    </div>
+  </form>
+</div>
+
+<!-- 2. Manage Bucket Modal (Permissions, Quotas/Website/Aliases, S3 Connect) -->
+<div id="bucketDetailDialog" class="modal-backdrop hidden">
+  <div class="modal lg">
+    <div class="modal-head">
+      <h3 class="modal-title"><i data-lucide="sliders-horizontal"></i> <span id="bdTitle">Quản lý Bucket</span></h3>
+      <button class="icon-btn sm" type="button" onclick="closeDialog('bucketDetailDialog')" aria-label="Đóng">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="tab-bar" role="tablist">
+        <button class="tab-btn active" type="button" data-bdtab="perms" onclick="switchBdTab('perms')">
+          <i data-lucide="key-round"></i> Quyền truy cập
+        </button>
+        <button class="tab-btn" type="button" data-bdtab="settings" onclick="switchBdTab('settings')">
+          <i data-lucide="settings-2"></i> Hạn mức &amp; Website
+        </button>
+        <button class="tab-btn" type="button" data-bdtab="connect" onclick="switchBdTab('connect')">
+          <i data-lucide="terminal"></i> Kết nối S3
+        </button>
+      </div>
+
+      <!-- Tab: Permissions -->
+      <div id="bdPanel-perms" class="stack">
+        <div id="bdPermList" class="stack"></div>
+        <div id="bdAddKeyRow" class="grant-bar"></div>
+      </div>
+
+      <!-- Tab: Settings (Quotas + Website + Aliases) -->
+      <div id="bdPanel-settings" class="stack hidden">
+        <div class="grid-2">
+          <div class="field">
+            <label class="field-label" for="bdMaxSizeMB">Giới hạn dung lượng (MB)</label>
+            <input id="bdMaxSizeMB" class="input" type="number" min="0" step="1" placeholder="Để trống = không giới hạn" />
+          </div>
+          <div class="field">
+            <label class="field-label" for="bdMaxObjects">Giới hạn số file</label>
+            <input id="bdMaxObjects" class="input" type="number" min="0" step="1" placeholder="Để trống = không giới hạn" />
+          </div>
+        </div>
+
+        <div style="border-top:1px solid var(--border);padding-top:12px" class="stack">
+          <label class="check-row">
+            <input type="checkbox" id="bdWebsiteEnabled" onchange="toggleBdWebsiteFields()" />
+            <span><strong>Bật Static Website Hosting</strong> (phục vụ web tĩnh từ bucket này)</span>
+          </label>
+          <div id="bdWebsiteFields" class="grid-2 hidden">
+            <div class="field">
+              <label class="field-label" for="bdIndexDoc">Trang chủ (Index Document)</label>
+              <input id="bdIndexDoc" class="input mono" placeholder="index.html" />
+            </div>
+            <div class="field">
+              <label class="field-label" for="bdErrorDoc">Trang lỗi (Error Document)</label>
+              <input id="bdErrorDoc" class="input mono" placeholder="404.html (tùy chọn)" />
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:flex-end">
+          <button class="btn btn-primary btn-sm" type="button" onclick="saveBucketSettings()">
+            <i data-lucide="save"></i> Lưu cấu hình
+          </button>
+        </div>
+
+        <div style="border-top:1px solid var(--border);padding-top:12px" class="stack">
+          <div class="field-label">Global Aliases của Bucket</div>
+          <div id="bdAliasList" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+          <div style="display:flex;gap:8px">
+            <input id="bdNewAlias" class="input mono" placeholder="Thêm alias mới (vd: cdn-media)" style="flex:1" />
+            <button class="btn btn-secondary" type="button" onclick="addBucketAlias()">
+              <i data-lucide="plus"></i> Thêm alias
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab: S3 Connect -->
+      <div id="bdPanel-connect" class="stack hidden">
+        <div class="kv-list" id="bdConnectSpecs"></div>
+        <div class="field">
+          <label class="field-label">Lệnh AWS CLI kiểm tra nhanh</label>
+          <div class="code-wrap" style="margin-top:0">
+            <pre class="codeblock" id="bdAwsCli"></pre>
+            <button class="icon-btn sm code-copy" type="button" onclick="copyString($('#bdAwsCli').textContent, 'Đã sao chép lệnh AWS CLI.')" data-tip="Sao chép">
+              <i data-lucide="copy"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-secondary" type="button" onclick="closeDialog('bucketDetailDialog')">Đóng</button>
     </div>
   </div>
 </div>
 
-<!-- Dialog tạo bucket -->
-<div id="bucketDialog" class="dialog hidden">
-  <div class="dialog-card">
-    <h3 class="font-bold text-lg flex items-center gap-2"><i data-lucide="archive" class="w-5 h-5 text-primary-500"></i> Tạo bucket mới</h3>
-    <p class="text-sm text-slate-500 mt-1">Tên bucket sẽ là tên dùng trong S3, vd <code>media</code>. Chỉ gồm chữ thường, số, dấu gạch ngang và dấu chấm.</p>
-    <input id="newBucketName" class="input mt-4" placeholder="vd: media" maxlength="63" />
-    <p id="bucketNameError" class="text-sm text-red-500 mt-1 hidden"></p>
-    <div class="flex justify-end gap-2 mt-5">
-      <button class="btn-secondary" onclick="closeDialog('bucketDialog')">Hủy</button>
-      <button class="btn-primary" onclick="createBucket()"><i data-lucide="plus"></i> Tạo bucket</button>
+<!-- 3. Create Key Modal -->
+<div id="createKeyDialog" class="modal-backdrop hidden">
+  <form class="modal" onsubmit="event.preventDefault(); submitCreateKey();">
+    <div class="modal-head">
+      <h3 class="modal-title"><i data-lucide="key-round"></i> Tạo Access Key mới</h3>
+      <button class="icon-btn sm" type="button" onclick="closeDialog('createKeyDialog')" aria-label="Đóng">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label class="field-label" for="newKeyName">Tên key</label>
+        <input id="newKeyName" class="input" placeholder="vd: app-key, backup-bot" maxlength="64" autocomplete="off" />
+        <p class="field-hint">1–64 ký tự: chữ, số, dấu <code>.</code>, <code>_</code>, <code>-</code>. Nên đặt theo tên ứng dụng sử dụng.</p>
+        <p id="keyNameError" class="field-error hidden"></p>
+      </div>
+
+      <label class="check-row">
+        <input type="checkbox" id="newKeyCanCreateBucket" />
+        <span>Cho phép key này tự tạo bucket mới qua S3 API</span>
+      </label>
+
+      <div class="field" id="createKeyBucketsSection">
+        <label class="field-label">
+          <span>Gán quyền ngay vào Bucket (tùy chọn)</span>
+          <span style="font-weight:400;color:var(--muted);font-size:11.5px">Có thể chỉnh sau</span>
+        </label>
+        <div id="createKeyBucketPicker" class="grant-picker"></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-secondary" type="button" onclick="closeDialog('createKeyDialog')">Hủy</button>
+      <button class="btn btn-primary" type="submit" id="createKeySubmitBtn">
+        <i data-lucide="key-round"></i> Tạo key
+      </button>
+    </div>
+  </form>
+</div>
+
+<!-- 4. Edit Key Modal -->
+<div id="editKeyDialog" class="modal-backdrop hidden">
+  <form class="modal" onsubmit="event.preventDefault(); submitEditKey();">
+    <div class="modal-head">
+      <h3 class="modal-title"><i data-lucide="pencil"></i> Chỉnh sửa Access Key</h3>
+      <button class="icon-btn sm" type="button" onclick="closeDialog('editKeyDialog')" aria-label="Đóng">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label class="field-label">Key ID</label>
+        <input id="editKeyId" class="input mono" readonly />
+      </div>
+      <div class="field">
+        <label class="field-label" for="editKeyName">Tên hiển thị</label>
+        <input id="editKeyName" class="input" maxlength="64" autocomplete="off" />
+        <p id="editKeyError" class="field-error hidden"></p>
+      </div>
+      <label class="check-row">
+        <input type="checkbox" id="editKeyCanCreateBucket" />
+        <span>Cho phép key này tự tạo bucket mới qua S3 API</span>
+      </label>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-secondary" type="button" onclick="closeDialog('editKeyDialog')">Hủy</button>
+      <button class="btn btn-primary" type="submit">
+        <i data-lucide="save"></i> Lưu thay đổi
+      </button>
+    </div>
+  </form>
+</div>
+
+<!-- 5. Secret Key & S3 Credentials Modal -->
+<div id="secretDialog" class="modal-backdrop hidden">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 class="modal-title" style="color:var(--warn)"><i data-lucide="shield-alert" style="color:var(--warn)"></i> <span id="secretDialogTitle">Thông tin xác thực S3</span></h3>
+      <button class="icon-btn sm" type="button" onclick="closeDialog('secretDialog')" aria-label="Đóng">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+    <div class="modal-body">
+      <p id="secretDialogSub" style="margin:0;font-size:12.5px;color:var(--muted)">Giữ kín Secret Key này và không đưa vào mã nguồn công khai.</p>
+
+      <div class="field">
+        <label class="field-label">Access Key ID</label>
+        <div style="display:flex;gap:6px">
+          <input id="secretKeyId" readonly class="input mono" style="flex:1" />
+          <button class="icon-btn" type="button" onclick="copyInput('secretKeyId', 'Đã sao chép Key ID.')" data-tip="Sao chép Key ID">
+            <i data-lucide="copy"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field-label">Secret Access Key</label>
+        <div style="display:flex;gap:6px">
+          <input id="secretKeyValue" readonly class="input mono" type="password" style="flex:1" />
+          <button class="icon-btn" type="button" id="toggleSecretBtn" onclick="toggleSecret()" data-tip="Hiện / Ẩn Secret">
+            <i data-lucide="eye"></i>
+          </button>
+          <button class="icon-btn" type="button" onclick="copyInput('secretKeyValue', 'Đã sao chép Secret Key.')" data-tip="Sao chép Secret">
+            <i data-lucide="copy"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field-label">Biến môi trường (.env) dùng ngay cho ứng dụng</label>
+        <div class="code-wrap" style="margin-top:0">
+          <pre class="codeblock" id="secretEnvSnippet"></pre>
+          <button class="icon-btn sm code-copy" type="button" onclick="copyString($('#secretEnvSnippet').textContent, 'Đã sao chép cấu hình .env.')" data-tip="Sao chép .env">
+            <i data-lucide="copy"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-primary" type="button" onclick="closeDialog('secretDialog')">Hoàn tất</button>
     </div>
   </div>
 </div>
 
-<!-- Dialog tạo key -->
-<div id="keyDialog" class="dialog hidden">
-  <div class="dialog-card">
-    <h3 class="font-bold text-lg flex items-center gap-2"><i data-lucide="key-round" class="w-5 h-5 text-primary-500"></i> Tạo key mới</h3>
-    <p class="text-sm text-slate-500 mt-1">Đặt tên theo ứng dụng dùng key này, vd <code>app-key</code>, <code>cms-key</code>.</p>
-    <input id="newKeyName" class="input mt-4" placeholder="vd: app-key" maxlength="64" />
-    <div class="flex justify-end gap-2 mt-5">
-      <button class="btn-secondary" onclick="closeDialog('keyDialog')">Hủy</button>
-      <button class="btn-primary" onclick="createKey()"><i data-lucide="key-round"></i> Tạo key</button>
+<!-- 6. New Folder Modal -->
+<div id="folderDialog" class="modal-backdrop hidden">
+  <form class="modal" onsubmit="event.preventDefault(); submitCreateFolder();">
+    <div class="modal-head">
+      <h3 class="modal-title"><i data-lucide="folder-plus"></i> Tạo thư mục mới</h3>
+      <button class="icon-btn sm" type="button" onclick="closeDialog('folderDialog')" aria-label="Đóng">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label class="field-label" for="newFolderName">Tên thư mục</label>
+        <input id="newFolderName" class="input" placeholder="vd: avatars, 2026/invoices" autocomplete="off" />
+        <p id="folderPathPreview" class="field-hint"></p>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-secondary" type="button" onclick="closeDialog('folderDialog')">Hủy</button>
+      <button class="btn btn-primary" type="submit"><i data-lucide="folder-plus"></i> Tạo thư mục</button>
+    </div>
+  </form>
+</div>
+
+<!-- 7. Confirm Dialog -->
+<div id="confirmDialog" class="modal-backdrop hidden">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="confirmTitle" class="modal-title"><i data-lucide="triangle-alert" style="color:var(--danger)"></i> Xác nhận</h3>
+      <button class="icon-btn sm" type="button" onclick="closeDialog('confirmDialog')" aria-label="Đóng">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+    <div class="modal-body">
+      <p id="confirmText" style="margin:0;font-size:13.5px;color:var(--text-2);line-height:1.55"></p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-secondary" type="button" onclick="closeDialog('confirmDialog')">Hủy</button>
+      <button id="confirmBtn" class="btn btn-danger" type="button">Xác nhận xóa</button>
     </div>
   </div>
 </div>
 
-<!-- Dialog hiện secret 1 lần -->
-<div id="secretDialog" class="dialog hidden">
-  <div class="dialog-card">
-    <h3 class="font-bold text-lg flex items-center gap-2 text-amber-600"><i data-lucide="triangle-exclamation-point" class="w-5 h-5"></i> Lưu lại ngay — chỉ hiện 1 lần!</h3>
-    <p class="text-sm text-slate-500 mt-1">Secret key sẽ không xem lại được nữa. Hãy sao chép và lưu vào nơi an toàn ngay bây giờ.</p>
-    <div class="mt-4 space-y-3 text-sm">
-      <div><label class="label">Key ID</label><div class="flex gap-2"><input id="secretKeyId" readonly class="input flex-1 font-mono" /><button class="btn-secondary" onclick="copyText('secretKeyId')">Sao chép</button></div></div>
-      <div><label class="label">Secret key</label><div class="flex gap-2"><input id="secretKeyValue" readonly class="input flex-1 font-mono" type="password" /><button class="btn-icon" onclick="toggleSecret()" title="Hiện / ẩn"><i data-lucide="eye"></i></button><button class="btn-secondary" onclick="copyText('secretKeyValue')">Sao chép</button></div></div>
+<!-- 8. Preview Modal (Image, Video, Audio, PDF, Text/Code) -->
+<div id="previewDialog" class="modal-backdrop hidden">
+  <div class="modal xl">
+    <div class="modal-head">
+      <h3 id="previewTitle" class="modal-title truncate"><i data-lucide="eye"></i> <span>Xem trước</span></h3>
+      <div class="icon-bar">
+        <button class="icon-btn sm" type="button" id="previewCopyBtn" data-tip="Sao chép key" aria-label="Sao chép key">
+          <i data-lucide="copy"></i>
+        </button>
+        <button class="icon-btn sm" type="button" id="previewDownloadBtn" data-tip="Tải xuống" aria-label="Tải xuống">
+          <i data-lucide="download"></i>
+        </button>
+        <button class="icon-btn sm" type="button" onclick="closeDialog('previewDialog')" aria-label="Đóng">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
     </div>
-    <div class="flex justify-end gap-2 mt-5">
-      <button class="btn-primary" onclick="closeDialog('secretDialog')">Tôi đã lưu xong</button>
-    </div>
-  </div>
-</div>
-
-<!-- Dialog xác nhận -->
-<div id="confirmDialog" class="dialog hidden">
-  <div class="dialog-card">
-    <h3 id="confirmTitle" class="font-bold text-lg">Xác nhận</h3>
-    <p id="confirmText" class="text-sm text-slate-500 mt-1"></p>
-    <div class="flex justify-end gap-2 mt-5">
-      <button class="btn-secondary" onclick="closeDialog('confirmDialog')">Hủy</button>
-      <button id="confirmBtn" class="btn-danger">Xóa</button>
+    <div class="modal-body">
+      <div id="previewStage" class="preview-stage"></div>
+      <div id="previewMeta" style="font-size:12px;color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px"></div>
     </div>
   </div>
 </div>
 
-<!-- Dialog quyền -->
-<div id="permDialog" class="dialog hidden">
-  <div class="dialog-card">
-    <h3 class="font-bold text-lg">Gán quyền cho key</h3>
-    <p id="permSub" class="text-sm text-slate-500 mt-1"></p>
-    <div class="mt-4 space-y-3 text-sm">
-      <label class="flex items-center gap-2"><input type="checkbox" id="permRead" class="accent-pink-500 w-4 h-4" /> Đọc (Read) — xem và tải file</label>
-      <label class="flex items-center gap-2"><input type="checkbox" id="permWrite" class="accent-pink-500 w-4 h-4" /> Ghi (Write) — tải lên và xóa file</label>
-      <label class="flex items-center gap-2"><input type="checkbox" id="permOwner" class="accent-pink-500 w-4 h-4" /> Chủ sở hữu (Owner) — toàn quyền trên bucket</label>
-    </div>
-    <div class="flex justify-end gap-2 mt-5">
-      <button class="btn-secondary" onclick="closeDialog('permDialog')">Hủy</button>
-      <button class="btn-primary" onclick="savePermissions()">Lưu quyền</button>
-    </div>
-  </div>
-</div>
-
-<!-- Dialog xem ảnh -->
-<div id="previewDialog" class="dialog hidden">
-  <div class="dialog-card !max-w-3xl">
-    <div class="flex items-center justify-between gap-3">
-      <h3 id="previewTitle" class="font-bold truncate"></h3>
-      <button class="btn-icon" onclick="closeDialog('previewDialog')"><i data-lucide="x"></i></button>
-    </div>
-    <img id="previewImg" class="mt-4 max-h-[70vh] w-full object-contain rounded-lg bg-slate-100 dark:bg-slate-800" alt="Xem trước ảnh" />
-    <p id="previewMeta" class="text-sm text-slate-500 mt-2"></p>
-  </div>
-</div>
-
-<div id="toasts"></div>
-<script src="/static/app.js"></script>
+<div id="toasts" aria-live="polite"></div>
+<script src="/static/app.js?v=3"></script>
 </body>
 </html>
