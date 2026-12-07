@@ -6,59 +6,62 @@
 :root {
   color-scheme: light;
 
-  /* Surface hierarchy (Light) */
-  --bg: #f1f5f9;
+  /* Surface hierarchy (Light — Fresh Sage Alabaster) */
+  --bg: #f3f7f2;
   --surface: #ffffff;
-  --surface-2: #f8fafc;
-  --surface-3: #eef2f6;
-  --surface-hover: #f1f5f9;
-  --border: #e2e8f0;
-  --border-strong: #cbd5e1;
-  --border-subtle: rgba(15, 23, 42, 0.06);
+  --surface-2: #f7faf6;
+  --surface-3: #ebf2ea;
+  --surface-hover: #eff6ee;
+  --border: #dce6da;
+  --border-strong: #c4d4c1;
+  --border-subtle: rgba(17, 28, 20, 0.06);
 
   /* Ink */
-  --text: #0f172a;
-  --text-2: #334155;
-  --muted: #64748b;
-  --muted-2: #94a3b8;
+  --text: #111c14;
+  --text-2: #334738;
+  --muted: #5d7263;
+  --muted-2: #879b8c;
 
-  /* Brand Accent (Indigo) */
-  --accent: #4f46e5;
-  --accent-hover: #4338ca;
-  --accent-active: #3730a3;
-  --accent-soft: rgba(79, 70, 229, 0.09);
-  --accent-soft-2: rgba(79, 70, 229, 0.16);
-  --accent-border: rgba(79, 70, 229, 0.28);
-  --accent-text: #4338ca;
+  /* Brand Accent (Xanh mạ / Xanh lá tươi) */
+  --accent: #4ca626;
+  --accent-hover: #3e8e1c;
+  --accent-active: #337716;
+  --accent-ink: #ffffff;
+  --accent-soft: rgba(76, 166, 38, 0.10);
+  --accent-soft-2: rgba(76, 166, 38, 0.18);
+  --accent-border: rgba(76, 166, 38, 0.32);
+  --accent-text: #2e7512;
+  --accent-grad: linear-gradient(135deg, #65c93a 0%, #3b9c20 100%);
+  --bar-grad: linear-gradient(90deg, #84cc16 0%, #22c55e 100%);
 
   /* Semantic */
-  --ok: #059669;
-  --ok-soft: rgba(5, 150, 105, 0.1);
-  --ok-border: rgba(5, 150, 105, 0.28);
+  --ok: #16a34a;
+  --ok-soft: rgba(22, 163, 74, 0.10);
+  --ok-border: rgba(22, 163, 74, 0.28);
 
   --info: #0284c7;
-  --info-soft: rgba(2, 132, 199, 0.1);
+  --info-soft: rgba(2, 132, 199, 0.10);
   --info-border: rgba(2, 132, 199, 0.28);
 
   --warn: #d97706;
   --warn-soft: rgba(217, 119, 6, 0.11);
-  --warn-border: rgba(217, 119, 6, 0.3);
+  --warn-border: rgba(217, 119, 6, 0.30);
 
   --danger: #e11d48;
   --danger-hover: #be123c;
-  --danger-soft: rgba(225, 29, 72, 0.1);
+  --danger-soft: rgba(225, 29, 72, 0.10);
   --danger-border: rgba(225, 29, 72, 0.28);
 
   /* Code */
-  --code-bg: #f1f5f9;
-  --code-text: #1e293b;
-  --code-block-bg: #0f172a;
-  --code-block-text: #e2e8f0;
+  --code-bg: #edf4ec;
+  --code-text: #1c2e20;
+  --code-block-bg: #101712;
+  --code-block-text: #e3efe5;
 
   /* Effects & Geometry */
-  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
-  --shadow-md: 0 8px 24px -4px rgba(15, 23, 42, 0.09), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
-  --shadow-lg: 0 20px 44px -8px rgba(15, 23, 42, 0.18), 0 8px 16px -6px rgba(15, 23, 42, 0.08);
+  --shadow-sm: 0 1px 2px rgba(17, 28, 20, 0.05);
+  --shadow-md: 0 8px 24px -4px rgba(17, 28, 20, 0.09), 0 2px 6px -2px rgba(17, 28, 20, 0.04);
+  --shadow-lg: 0 20px 44px -8px rgba(17, 28, 20, 0.18), 0 8px 16px -6px rgba(17, 28, 20, 0.08);
   --r-xl: 16px;
   --r-lg: 12px;
   --r-md: 9px;
@@ -68,46 +71,49 @@
   --sidebar-w: 248px;
   --topbar-h: 56px;
 
-  --scroll-thumb: rgba(100, 116, 139, 0.28);
-  --scroll-thumb-hover: rgba(79, 70, 229, 0.55);
+  --scroll-thumb: rgba(76, 166, 38, 0.28);
+  --scroll-thumb-hover: rgba(76, 166, 38, 0.58);
 }
 
 html.dark {
   color-scheme: dark;
 
-  /* Surface hierarchy (Obsidian-Slate Dark) */
-  --bg: #090c12;
-  --surface: #0f141e;
-  --surface-2: #141a26;
-  --surface-3: #1b2232;
-  --surface-hover: #1e2638;
-  --border: rgba(148, 163, 184, 0.13);
-  --border-strong: rgba(148, 163, 184, 0.23);
-  --border-subtle: rgba(148, 163, 184, 0.07);
+  /* Surface hierarchy (Deep Moss-Obsidian Dark) */
+  --bg: #090d0a;
+  --surface: #0f1511;
+  --surface-2: #141c17;
+  --surface-3: #1b2620;
+  --surface-hover: #1f2c24;
+  --border: rgba(163, 212, 174, 0.13);
+  --border-strong: rgba(163, 212, 174, 0.24);
+  --border-subtle: rgba(163, 212, 174, 0.07);
 
   /* Ink */
-  --text: #f1f5f9;
-  --text-2: #cbd5e1;
-  --muted: #8b9bb4;
-  --muted-2: #64748b;
+  --text: #eef5ef;
+  --text-2: #c5d6c8;
+  --muted: #849c89;
+  --muted-2: #5d7362;
 
-  /* Brand Accent (Electric Indigo) */
-  --accent: #6366f1;
-  --accent-hover: #7577f7;
-  --accent-active: #4f46e5;
-  --accent-soft: rgba(99, 102, 241, 0.14);
-  --accent-soft-2: rgba(99, 102, 241, 0.22);
-  --accent-border: rgba(129, 140, 248, 0.35);
-  --accent-text: #a5b4fc;
+  /* Brand Accent (Xanh mạ tươi — Fresh Sprout Lime-Green) */
+  --accent: #6cd03e;
+  --accent-hover: #7ee051;
+  --accent-active: #57b82c;
+  --accent-ink: #071d08;
+  --accent-soft: rgba(108, 208, 62, 0.13);
+  --accent-soft-2: rgba(108, 208, 62, 0.22);
+  --accent-border: rgba(126, 224, 81, 0.34);
+  --accent-text: #95ef6b;
+  --accent-grad: linear-gradient(135deg, #84cc16 0%, #22c55e 100%);
+  --bar-grad: linear-gradient(90deg, #a3e635 0%, #22c55e 100%);
 
   /* Semantic */
-  --ok: #34d399;
-  --ok-soft: rgba(16, 185, 129, 0.14);
-  --ok-border: rgba(52, 211, 153, 0.3);
+  --ok: #4ade80;
+  --ok-soft: rgba(34, 197, 94, 0.14);
+  --ok-border: rgba(74, 222, 128, 0.30);
 
   --info: #38bdf8;
   --info-soft: rgba(14, 165, 233, 0.14);
-  --info-border: rgba(56, 189, 248, 0.3);
+  --info-border: rgba(56, 189, 248, 0.30);
 
   --warn: #fbbf24;
   --warn-soft: rgba(245, 158, 11, 0.14);
@@ -119,17 +125,17 @@ html.dark {
   --danger-border: rgba(251, 113, 133, 0.32);
 
   /* Code */
-  --code-bg: #1a2233;
-  --code-text: #cbd5e1;
-  --code-block-bg: #080b10;
-  --code-block-text: #e2e8f0;
+  --code-bg: #18231c;
+  --code-text: #d2e4d5;
+  --code-block-bg: #070a08;
+  --code-block-text: #e3efe5;
 
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
-  --shadow-md: 0 10px 28px -4px rgba(0, 0, 0, 0.5);
-  --shadow-lg: 0 24px 56px -10px rgba(0, 0, 0, 0.72);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.38);
+  --shadow-md: 0 10px 28px -4px rgba(0, 0, 0, 0.52);
+  --shadow-lg: 0 24px 56px -10px rgba(0, 0, 0, 0.74);
 
-  --scroll-thumb: rgba(148, 163, 184, 0.2);
-  --scroll-thumb-hover: rgba(129, 140, 248, 0.5);
+  --scroll-thumb: rgba(132, 204, 22, 0.24);
+  --scroll-thumb-hover: rgba(132, 204, 22, 0.52);
 }
 
 /* ==========================================================================
@@ -234,13 +240,13 @@ code {
   width: 32px;
   height: 32px;
   border-radius: var(--r-md);
-  background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
-  color: #ffffff;
+  background: var(--accent-grad);
+  color: #071d08;
   display: flex;
   align-items: center;
   justify-content: center;
   flex: none;
-  box-shadow: 0 2px 10px rgba(99, 102, 241, 0.35);
+  box-shadow: 0 2px 12px rgba(108, 208, 62, 0.35);
 }
 .logo-mark svg { width: 17px; height: 17px; }
 
@@ -446,8 +452,6 @@ code {
 
 .view-container {
   width: 100%;
-  max-width: 1360px;
-  margin: 0 auto;
   flex: 1 0 auto;
   display: flex;
   flex-direction: column;
@@ -462,8 +466,7 @@ code {
 
 .app-footer {
   width: 100%;
-  max-width: 1360px;
-  margin: 24px auto 0;
+  margin: 24px 0 0;
   padding-top: 14px;
   border-top: 1px solid var(--border);
   display: flex;
@@ -534,9 +537,9 @@ code {
 
 .btn-primary {
   background: var(--accent);
-  color: #ffffff;
+  color: var(--accent-ink);
   border-color: var(--accent);
-  box-shadow: 0 1px 2px rgba(79, 70, 229, 0.25);
+  box-shadow: 0 1px 3px rgba(76, 166, 38, 0.28);
 }
 .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
 
@@ -598,7 +601,7 @@ code {
   border-color: var(--accent-border);
   color: var(--accent-text);
 }
-.icon-btn.primary:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+.icon-btn.primary:hover { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .icon-btn.danger:hover {
   background: var(--danger-soft);
   border-color: var(--danger-border);
@@ -752,10 +755,10 @@ code {
 }
 .card-title svg { width: 17px; height: 17px; color: var(--accent-text); flex: none; }
 
-.grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.grid-3 { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; }
 .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-.grid-main-side { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(300px, 1fr); gap: 14px; align-items: start; }
+.grid-main-side { display: grid; grid-template-columns: minmax(0, 2fr) minmax(340px, 1fr); gap: 16px; align-items: start; }
 .stack { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 
 /* KPI Stat Cards */
@@ -818,7 +821,7 @@ code {
   display: block;
   height: 100%;
   border-radius: var(--r-pill);
-  background: linear-gradient(90deg, #6366f1 0%, #38bdf8 100%);
+  background: var(--bar-grad);
   transition: width 0.35s ease;
 }
 .progress.warn > i { background: linear-gradient(90deg, #f59e0b, #f97316); }
@@ -935,7 +938,7 @@ code {
 .flow-step.done .flow-num {
   background: var(--ok);
   border-color: var(--ok);
-  color: #ffffff;
+  color: var(--accent-ink);
 }
 .flow-step.done .flow-num svg { width: 13px; height: 13px; }
 .flow-title { font-weight: 700; font-size: 13px; }
@@ -1403,7 +1406,7 @@ code {
   height: 28px;
   border-radius: 50%;
   background: var(--accent);
-  color: #ffffff;
+  color: var(--accent-ink);
   font-size: 12.5px;
   font-weight: 700;
   display: flex;
