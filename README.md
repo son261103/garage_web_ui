@@ -242,3 +242,154 @@ garage-web-ui/
 | Xóa bucket báo “chưa rỗng” | Xóa hết file trong bucket ở tab File trước, rồi xóa bucket. |
 | Tạo key xong không thấy Secret nữa | Secret chỉ hiện 1 lần lúc tạo. Xóa key đó và tạo key mới, lần này sao chép ngay. |
 | Đổi quyền không có tác dụng | Gán quyền xong, tải lại trang (nút Làm mới). Quyền mới chỉ áp dụng cho các request S3 sau đó, key cũ đã tạo presigned URL thì URL cũ vẫn theo quyền cũ. |
+
+
+## Cheatsheet server `roser` + cập nhật code mới
+
+### Thông tin web `garage-admin-ui` hiện tại
+
+| Mục | Giá trị |
+| --- | --- |
+| Container | `garage-admin-ui` |
+| Docker Compose service | `admin-ui` |
+| Container `garage-admin-ui` port | `8000` |
+| Host port | `3910` |
+| Source code | `/opt/garage/admin-ui` |
+| Compose file | `/opt/garage/docker-compose.yml` |
+| Build | Build local từ `/opt/garage/admin-ui/Dockerfile`, không pull image `garage-admin-ui` từ registry |
+| Garage container | `garage` |
+| Garage image | `dxflrs/garage:v2.4.1` |
+| Garage S3 endpoint | `http://100.85.120.39:3900` |
+| S3 region | `garage` |
+| Garage Admin API nội bộ | `http://garage:3903` |
+| S3 API nội bộ | `http://garage:3900` |
+| Secrets | Nằm trong `/opt/garage/.env`; **không in token/secret ra chat hoặc log** |
+
+### Đường vào web
+
+| Nơi truy cập | URL |
+| --- | --- |
+| Trên chính server | `http://localhost:3910` |
+| Từ máy khác qua Tailscale | `http://100.85.120.39:3910` |
+| Từ máy trong cùng LAN | `http://192.168.1.101:3910`, cần firewall cho phép port `3910` |
+| Health check | `http://127.0.0.1:3910/api/health` |
+
+- Web admin dùng **port `3910`**, không phải S3 API port `3900`.
+- S3 endpoint cho app khác là `http://100.85.120.39:3900`, không phải URL web admin `...:3910`.
+- Chỉ truy cập qua Tailscale; không mở port `3910` ra internet. Ai vào được web admin có quyền quản trị Garage.
+
+### Kiểm tra nhanh
+
+```bash
+cd /opt/garage
+
+docker compose ps admin-ui
+curl -f http://127.0.0.1:3910/
+curl -f http://127.0.0.1:3910/api/health
+
+# Từ máy khác qua Tailscale:
+curl -f http://100.85.120.39:3910/api/health
+```
+
+Đã kiểm tra `GET /` + `GET /api/health` trả HTTP `200` trên localhost; `GET /` + `GET /api/health` trả HTTP `200` qua Tailscale.
+Mẫu health hiện tại: `ok=true`, `garage.connected=true`, `health=healthy`, `apiVersion=v2`, `s3Configured=false`.
+`s3Configured=false` nghĩa là health check chưa tìm thấy S3 key dùng được cho tab File; web admin + cluster Garage vẫn chạy. Tạo key, gán permission cho bucket (tạo bucket trước nếu chưa có), rồi check lại. `s3Configured` không kiểm tra object PUT/GET.
+`docker exec garage /garage bucket list` hiện chưa list bucket nào. Cluster hiện có **1 node**, cluster layout version `1`, Garage cluster `healthy`, dung lượng khoảng **37.3 GiB**.
+
+### Có code mới cho `admin-ui`: build lại + chạy lại + logs
+
+Code mới nằm trong `/opt/garage/admin-ui`. Compose service cần chạy là **`admin-ui`**, không phải tên container `garage-admin-ui`, khi dùng `docker compose`.
+
+**Cách ngắn nhất, an toàn cho phần lớn thay đổi:**
+
+```bash
+cd /opt/garage
+
+docker compose up -d --build admin-ui
+
+docker compose ps admin-ui
+docker compose logs -f --tail=100 admin-ui
+```
+
+- `docker compose up -d --build admin-ui`: build image mới từ code hiện tại, recreate container `garage-admin-ui`, chạy nền.
+- Không cần `stop` + `rm` trước; `docker compose up -d --build` tự replace container cũ.
+- Thay đổi static HTML/CSS/JS, Python code, `Dockerfile`, `app/requirements.txt`, env trong `/opt/garage/docker-compose.yml`, ... thường dùng lệnh này. `Ctrl+C` chỉ thoát `logs -f`, **không stop container**.
+- `docker compose restart admin-ui` chỉ restart container cũ; **không nhận code mới / không rebuild image**.
+- Nếu Docker cache làm build không nhận thay đổi, build lại không cache:
+
+```bash
+cd /opt/garage
+docker compose build --no-cache admin-ui
+docker compose up -d --force-recreate admin-ui
+docker compose logs -f --tail=100 admin-ui
+```
+
+**Cách dừng container cũ + xóa container + tạo container mới:**
+
+```bash
+cd /opt/garage
+
+docker compose stop admin-ui       # dừng container `garage-admin-ui`
+docker compose rm -f admin-ui      # xóa container cũ, KHÔNG xóa data Garage
+docker compose build admin-ui      # build image mới từ `/opt/garage/admin-ui`
+docker compose up -d admin-ui      # tạo + chạy container mới
+docker compose logs -f --tail=100 admin-ui
+```
+
+Có thể dùng Docker trực tiếp nếu không muốn dùng Compose `up`:
+
+```bash
+docker stop garage-admin-ui
+docker rm garage-admin-ui
+cd /opt/garage
+docker compose up -d --build admin-ui   # hoặc tự `docker run` nếu không dùng Compose
+docker logs -f --tail=100 garage-admin-ui
+```
+
+- Nếu tự `docker run`, phải map `-p 3910:8000`, truyền đúng env `GARAGE_ADMIN_URL`, `GARAGE_ADMIN_TOKEN`, `S3_ENDPOINT_URL`, `S3_REGION`, đặt container name `garage-admin-ui`, đặt container trong Docker network có service `garage`, và remove container cũ trước.
+- Nếu chỉ chạy container mới mà container cũ vẫn đang chiếm port `3910`, phải stop/remove container cũ hoặc chọn host port khác.
+- **Không dùng `docker compose down -v`, `docker volume prune`, `docker system prune -a`, hoặc xóa `/opt/garage/meta`, `/opt/garage/data`** khi chỉ update code. Chỉ `stop` + `rm` + `up` container admin UI; Garage bucket/key/file vẫn còn.
+- `/opt/garage/admin-ui` là Git repo; trước khi pull/overwrite code nhớ `git -C /opt/garage/admin-ui diff`, và chỉ `git pull` khi worktree sạch hoặc đã backup thay đổi riêng.
+
+### Lấy logs
+
+```bash
+cd /opt/garage
+
+docker compose logs -f admin-ui                 # follow logs
+docker compose logs -f --tail=100 admin-ui      # 100 dòng cuối + follow
+docker compose logs --tail=200 admin-ui         # 200 dòng cuối, không follow
+docker compose logs --since=10m admin-ui        # logs trong 10 phút gần đây
+docker compose logs -f admin-ui garage          # logs web + Garage
+
+docker logs -f garage-admin-ui                  # dùng tên container, không phải service name
+docker logs --tail=100 garage-admin-ui
+docker logs -f garage                           # logs Garage server
+```
+
+Khi web báo lỗi:
+
+```bash
+cd /opt/garage
+docker compose ps
+docker compose logs --tail=100 admin-ui garage
+curl -f -v http://127.0.0.1:3910/api/health
+```
+
+- `docker compose ps`: xem container `garage`, `garage-admin-ui`, port mapping, health.
+- `docker compose logs admin-ui`: xem traceback FastAPI/Uvicorn của web admin.
+- `docker compose logs garage`: xem logs Garage S3/Admin API.
+- `docker inspect garage-admin-ui` / `docker inspect garage`: xem mount, env, network nếu cần; **không paste output ra chat nếu có secret trong env**.
+
+### Shortcut repo đã có
+
+`admin-ui/update.sh` hiện hữu:
+
+```bash
+cd /opt/garage
+
+bash admin-ui/update.sh --ui-only   # git pull + rebuild/restart, không update Garage
+bash admin-ui/update.sh             # git pull + pull Garage image + rebuild/restart + health check
+```
+
+Cẩn thận: `update.sh` chạy `git pull` trong `admin-ui`, không phù hợp khi đang sửa code local chưa commit; dùng các lệnh `docker compose` ở trên khi chạy code mới tự viết.
