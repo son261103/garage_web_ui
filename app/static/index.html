@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="/static/style.css?v=4" />
+<link rel="stylesheet" href="/static/style.css?v=5" />
 <script src="/static/lucide.min.js"></script>
 </head>
 <body>
@@ -64,8 +64,6 @@
 
       <div class="topbar-crumb">
         <span class="topbar-title" id="crumbTitle">Tổng quan</span>
-        <span class="topbar-sep">/</span>
-        <span class="topbar-sub truncate" id="crumbSub">Trạng thái cluster &amp; dung lượng</span>
       </div>
 
       <div class="topbar-spacer"></div>
@@ -104,7 +102,6 @@
                   <span id="storageLabel" class="mono" style="font-size:12.5px;color:var(--muted)">—</span>
                 </div>
                 <div class="progress lg" id="storageProgressWrap"><i id="storageBar" style="width:0%"></i></div>
-                <p id="storageNote" style="font-size:12.5px;color:var(--muted);margin:10px 0 0"></p>
                 <div class="grid-2" id="diskCards" style="margin-top:12px"></div>
               </div>
 
@@ -142,12 +139,11 @@
           <div class="page-head">
             <div class="page-head-info">
               <h1>Buckets</h1>
-              <p>Quản lý kho chứa S3, hạn mức dung lượng, website tĩnh và key được cấp quyền.</p>
             </div>
             <div class="page-head-actions">
               <div class="search-box">
                 <i data-lucide="search"></i>
-                <input id="bucketSearch" class="input" type="search" placeholder="Lọc theo tên bucket…" aria-label="Tìm bucket" />
+                <input id="bucketSearch" class="input" type="search" placeholder="Tìm bucket…" aria-label="Tìm bucket" />
               </div>
               <button class="btn btn-primary" type="button" onclick="openCreateBucketDialog()">
                 <i data-lucide="plus"></i> Tạo bucket
@@ -159,9 +155,8 @@
           <div id="bucketEmpty" class="card empty-state hidden">
             <div class="empty-icon"><i data-lucide="archive"></i></div>
             <p class="empty-title">Chưa có bucket nào</p>
-            <p class="empty-desc">Tạo bucket đầu tiên (ví dụ <code>media</code> hoặc <code>assets</code>) để bắt đầu lưu trữ file qua S3.</p>
             <button class="btn btn-primary" type="button" style="margin-top:6px" onclick="openCreateBucketDialog()">
-              <i data-lucide="plus"></i> Tạo bucket đầu tiên
+              <i data-lucide="plus"></i> Tạo bucket
             </button>
           </div>
         </section>
@@ -170,13 +165,12 @@
         <section id="view-keys" class="view" aria-label="Khóa và quyền">
           <div class="page-head">
             <div class="page-head-info">
-              <h1>Khóa &amp; quyền truy cập</h1>
-              <p>Mỗi ứng dụng nên dùng một Access Key riêng. Bật/tắt quyền Đọc, Ghi, Chủ trực tiếp trên từng bucket.</p>
+              <h1>Khóa &amp; quyền</h1>
             </div>
             <div class="page-head-actions">
               <div class="search-box">
                 <i data-lucide="search"></i>
-                <input id="keySearch" class="input" type="search" placeholder="Lọc theo tên hoặc Key ID…" aria-label="Tìm key" />
+                <input id="keySearch" class="input" type="search" placeholder="Tìm key…" aria-label="Tìm key" />
               </div>
               <button class="btn btn-primary" type="button" onclick="openCreateKeyDialog()">
                 <i data-lucide="plus"></i> Tạo key
@@ -188,9 +182,8 @@
           <div id="keyEmpty" class="card empty-state hidden">
             <div class="empty-icon"><i data-lucide="key-round"></i></div>
             <p class="empty-title">Chưa có Access Key nào</p>
-            <p class="empty-desc">Tạo key S3 và gán quyền cho bucket để ứng dụng hoặc trình duyệt file có thể truy cập.</p>
             <button class="btn btn-primary" type="button" style="margin-top:6px" onclick="openCreateKeyDialog()">
-              <i data-lucide="key-round"></i> Tạo key đầu tiên
+              <i data-lucide="key-round"></i> Tạo key
             </button>
           </div>
         </section>
@@ -200,7 +193,6 @@
           <div class="page-head">
             <div class="page-head-info">
               <h1>File &amp; ảnh</h1>
-              <p>Duyệt, kéo-thả tải lên, xem trước và quản lý object trực tiếp trong bucket S3.</p>
             </div>
             <div class="page-head-actions">
               <button class="icon-btn" type="button" id="newFolderBtn" onclick="openFolderDialog()" data-tip="Tạo thư mục mới" aria-label="Tạo thư mục mới">
@@ -292,7 +284,6 @@
           <div class="page-head">
             <div class="page-head-info">
               <h1>Bố cục Cluster</h1>
-              <p>Phân bổ partition, zone redundancy và dung lượng lưu trữ của từng node trong Garage.</p>
             </div>
             <div class="page-head-actions">
               <button class="btn btn-secondary" type="button" onclick="copyString('docker compose exec garage /garage layout show', 'Đã sao chép lệnh layout show.')">
@@ -305,18 +296,10 @@
 
           <div class="card card-flush">
             <div class="card-head" style="padding:14px 16px;margin:0;border-bottom:1px solid var(--border)">
-              <h2 class="card-title"><i data-lucide="server"></i> Vai trò các Node trong Layout</h2>
-              <span id="layoutStagedTag" class="badge badge-ok">Đã đồng bộ</span>
+              <h2 class="card-title"><i data-lucide="server"></i> Node trong Layout</h2>
+              <span id="layoutStagedTag" class="badge badge-ok">Đã áp dụng</span>
             </div>
             <div id="layoutNodes"></div>
-          </div>
-
-          <div class="banner info">
-            <i data-lucide="shield-check"></i>
-            <div class="banner-body">
-              <p class="banner-title">Chế độ chỉ đọc an toàn</p>
-              <p class="banner-text">Thay đổi layout (assign / apply) chỉ nên thực hiện qua CLI (<code>garage layout assign</code> &rarr; <code>garage layout apply</code>) để tránh ảnh hưởng dữ liệu đang phân tán trên cluster.</p>
-            </div>
           </div>
         </section>
 
@@ -325,7 +308,6 @@
           <div class="page-head">
             <div class="page-head-info">
               <h1>Cài đặt &amp; Vận hành</h1>
-              <p>Hướng dẫn triển khai và cập nhật Garage Web UI cạnh Garage trên server qua Tailscale.</p>
             </div>
             <div class="page-head-actions">
               <button class="btn btn-secondary" type="button" onclick="copyString('cd /opt/garage && bash admin-ui/update.sh', 'Đã sao chép lệnh cập nhật.')">
@@ -466,15 +448,14 @@ bash admin-ui/update.sh</pre>
     </div>
     <div class="modal-body">
       <div class="field">
-        <label class="field-label" for="newBucketName">Tên bucket (Global Alias)</label>
+        <label class="field-label" for="newBucketName">Tên bucket</label>
         <input id="newBucketName" class="input mono" placeholder="vd: media, app-assets" maxlength="63" autocomplete="off" />
-        <p class="field-hint">3–63 ký tự: chữ thường, số, dấu <code>-</code> và dấu <code>.</code>, bắt đầu/kết thúc bằng chữ hoặc số.</p>
         <p id="bucketNameError" class="field-error hidden"></p>
       </div>
 
       <div class="grid-2">
         <div class="field">
-          <label class="field-label" for="newBucketMaxGB">Hạn mức dung lượng (GB)</label>
+          <label class="field-label" for="newBucketMaxGB">Hạn mức (GB)</label>
           <input id="newBucketMaxGB" class="input" type="number" min="0" step="0.1" placeholder="Không giới hạn" />
         </div>
         <div class="field">
@@ -484,10 +465,7 @@ bash admin-ui/update.sh</pre>
       </div>
 
       <div class="field" id="createBucketKeysSection">
-        <label class="field-label">
-          <span>Gán quyền ngay cho Key (tùy chọn)</span>
-          <span style="font-weight:400;color:var(--muted);font-size:11.5px">Có thể chỉnh sau</span>
-        </label>
+        <label class="field-label">Gán quyền cho Key</label>
         <div id="createBucketKeyPicker" class="grant-picker"></div>
       </div>
     </div>
@@ -609,20 +587,16 @@ bash admin-ui/update.sh</pre>
       <div class="field">
         <label class="field-label" for="newKeyName">Tên key</label>
         <input id="newKeyName" class="input" placeholder="vd: app-key, backup-bot" maxlength="64" autocomplete="off" />
-        <p class="field-hint">1–64 ký tự: chữ, số, dấu <code>.</code>, <code>_</code>, <code>-</code>. Nên đặt theo tên ứng dụng sử dụng.</p>
         <p id="keyNameError" class="field-error hidden"></p>
       </div>
 
       <label class="check-row">
         <input type="checkbox" id="newKeyCanCreateBucket" />
-        <span>Cho phép key này tự tạo bucket mới qua S3 API</span>
+        <span>Cho phép tạo bucket qua S3 API</span>
       </label>
 
       <div class="field" id="createKeyBucketsSection">
-        <label class="field-label">
-          <span>Gán quyền ngay vào Bucket (tùy chọn)</span>
-          <span style="font-weight:400;color:var(--muted);font-size:11.5px">Có thể chỉnh sau</span>
-        </label>
+        <label class="field-label">Gán quyền vào Bucket</label>
         <div id="createKeyBucketPicker" class="grant-picker"></div>
       </div>
     </div>
@@ -786,6 +760,6 @@ bash admin-ui/update.sh</pre>
 </div>
 
 <div id="toasts" aria-live="polite"></div>
-<script src="/static/app.js?v=3"></script>
+<script src="/static/app.js?v=5"></script>
 </body>
 </html>

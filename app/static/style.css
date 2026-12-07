@@ -717,13 +717,171 @@ code {
   cursor: pointer;
   font-size: 13px;
   color: var(--text);
+  user-select: none;
 }
-.check-row input[type="checkbox"] {
+.check-row input[type="checkbox"],
+input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
   width: 16px;
   height: 16px;
-  accent-color: var(--accent);
+  border-radius: 5px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface);
   cursor: pointer;
   flex: none;
+  display: inline-grid;
+  place-content: center;
+  transition: background 0.14s, border-color 0.14s, box-shadow 0.14s;
+  margin: 0;
+}
+input[type="checkbox"]:hover { border-color: var(--accent); }
+input[type="checkbox"]:checked {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+input[type="checkbox"]:checked::after {
+  content: "";
+  width: 9px;
+  height: 9px;
+  background-color: var(--accent-ink);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") no-repeat center / contain;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") no-repeat center / contain;
+}
+input[type="checkbox"]:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--accent-soft-2);
+}
+
+/* ==========================================================================
+   Custom Select Dropdown (.cselect — shadcn/Radix style, portal popover)
+   ========================================================================== */
+.cselect {
+  position: relative;
+  display: inline-flex;
+  min-width: 130px;
+}
+.cselect.full { display: flex; width: 100%; }
+.cselect-native {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.cselect-trigger {
+  width: 100%;
+  height: var(--ctl-h);
+  padding: 0 10px 0 11px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.14s, background 0.14s, box-shadow 0.14s;
+}
+.cselect.sm .cselect-trigger {
+  height: 32px;
+  padding: 0 9px 0 10px;
+  font-size: 12.5px;
+  border-radius: var(--r-sm);
+}
+.cselect-trigger:hover {
+  border-color: var(--accent-border);
+  background: var(--surface-2);
+}
+.cselect.open .cselect-trigger,
+.cselect-trigger:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft-2);
+}
+.cselect-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cselect-chev {
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
+  flex: none;
+  transition: transform 0.16s ease, color 0.14s ease;
+}
+.cselect.open .cselect-chev {
+  transform: rotate(180deg);
+  color: var(--accent-text);
+}
+
+.cselect-menu {
+  position: fixed;
+  z-index: 200;
+  min-width: 150px;
+  max-height: 260px;
+  overflow-y: auto;
+  padding: 4px;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  animation: csPop 0.12s ease-out;
+}
+@keyframes csPop {
+  from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.cselect-opt {
+  width: 100%;
+  min-height: 32px;
+  padding: 5px 9px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text-2);
+  font-size: 12.5px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.1s, color 0.1s;
+}
+.cselect-opt:hover,
+.cselect-opt.focused {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+.cselect-opt.selected {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+.cselect-opt-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cselect-opt-check {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  color: var(--accent-text);
 }
 
 /* ==========================================================================

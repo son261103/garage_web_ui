@@ -64,6 +64,124 @@ function refreshIcons() {
   if (window.lucide) {
     window.lucide.createIcons({ attrs: { 'stroke-width': 1.75 } });
   }
+  enhanceSelects();
+}
+
+/* ==========================================================================
+   Custom Select Engine (.cselect — Portal Popover, zero native OS popup)
+   ========================================================================== */
+let activeCSelect = null;
+
+function closeCSelect() {
+  if (!activeCSelect) return;
+  const { wrap, menu, trigger } = activeCSelect;
+  wrap.classList.remove('open');
+  trigger.setAttribute('aria-expanded', 'false');
+  if (menu && menu.isConnected) menu.remove();
+  activeCSelect = null;
+}
+
+function openCSelect(wrap, sel, trigger) {
+  if (activeCSelect && activeCSelect.wrap === wrap) {
+    closeCSelect();
+    return;
+  }
+  closeCSelect();
+
+  const opts = Array.from(sel.options);
+  if (!opts.length) return;
+
+  const menu = document.createElement('div');
+  menu.className = 'cselect-menu';
+  menu.setAttribute('role', 'listbox');
+
+  opts.forEach((opt) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'cselect-opt' + (opt.value === sel.value ? ' selected' : '');
+    btn.dataset.value = opt.value;
+    btn.innerHTML = `<span class="cselect-opt-text">${esc(opt.textContent)}</span>${
+      opt.value === sel.value
+        ? '<svg class="cselect-opt-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>'
+        : ''
+    }`;
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const changed = sel.value !== opt.value;
+      sel.value = opt.value;
+      syncCSelectLabel(wrap, sel);
+      closeCSelect();
+      if (changed) sel.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    menu.appendChild(btn);
+  });
+
+  document.body.appendChild(menu);
+
+  // Position menu via fixed coords so it NEVER clips inside modals/scroll containers
+  const rect = trigger.getBoundingClientRect();
+  const minW = Math.max(rect.width, 150);
+  menu.style.minWidth = `${minW}px`;
+  menu.style.maxWidth = `${Math.min(340, window.innerWidth - 20)}px`;
+
+  const menuH = Math.min(260, menu.scrollHeight + 10);
+  const spaceBelow = window.innerHeight - rect.bottom - 10;
+  const openUp = spaceBelow < menuH && rect.top > spaceBelow;
+
+  let left = rect.left;
+  const menuW = Math.max(minW, menu.offsetWidth);
+  if (left + menuW > window.innerWidth - 10) {
+    left = Math.max(10, rect.right - menuW);
+  }
+  menu.style.left = `${left}px`;
+  if (openUp) {
+    menu.style.bottom = `${window.innerHeight - rect.top + 6}px`;
+    menu.style.top = 'auto';
+  } else {
+    menu.style.top = `${rect.bottom + 6}px`;
+    menu.style.bottom = 'auto';
+  }
+
+  wrap.classList.add('open');
+  trigger.setAttribute('aria-expanded', 'true');
+  activeCSelect = { wrap, sel, menu, trigger };
+}
+
+function syncCSelectLabel(wrap, sel) {
+  const lbl = wrap.querySelector('.cselect-label');
+  if (!lbl) return;
+  const selected = sel.options[sel.selectedIndex] || sel.options[0];
+  lbl.textContent = selected ? selected.textContent : '—';
+}
+
+function enhanceSelects(root = document) {
+  root.querySelectorAll('select.select').forEach((sel) => {
+    let wrap = sel.parentElement;
+    if (!wrap || !wrap.classList.contains('cselect')) {
+      wrap = document.createElement('div');
+      wrap.className = 'cselect' + (sel.classList.contains('select-sm') ? ' sm' : '');
+      if (sel.style.minWidth) wrap.style.minWidth = sel.style.minWidth;
+      if (sel.style.flex) wrap.style.flex = sel.style.flex;
+
+      sel.parentNode.insertBefore(wrap, sel);
+      wrap.appendChild(sel);
+      sel.classList.add('cselect-native');
+      sel.tabIndex = -1;
+
+      const trigger = document.createElement('button');
+      trigger.type = 'button';
+      trigger.className = 'cselect-trigger';
+      trigger.setAttribute('aria-haspopup', 'listbox');
+      trigger.setAttribute('aria-expanded', 'false');
+      trigger.innerHTML = `<span class="cselect-label"></span><svg class="cselect-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>`;
+      trigger.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openCSelect(wrap, sel, trigger);
+      });
+      wrap.appendChild(trigger);
+    }
+    syncCSelectLabel(wrap, sel);
+  });
 }
 
 function fmtBytes(n) {
@@ -195,11 +313,13 @@ function openDialog(id) {
 }
 
 function closeDialog(id) {
+  closeCSelect();
   const el = document.getElementById(id);
   if (el) el.classList.add('hidden');
 }
 
 function closeAllDialogs() {
+  closeCSelect();
   $$('.modal-backdrop').forEach((d) => d.classList.add('hidden'));
 }
 
@@ -246,9 +366,9 @@ function closeSidebarMobile() {
 function switchTab(id, opts = {}) {
   const tab = TABS.find((t) => t.id === id);
   if (!tab) return;
+  closeCSelect();
   state.tab = id;
   $('#crumbTitle').textContent = tab.label;
-  $('#crumbSub').textContent = tab.sub;
   $$('.view').forEach((v) => v.classList.remove('active'));
   $(`#view-${id}`).classList.add('active');
   closeSidebarMobile();
@@ -335,9 +455,6 @@ async function loadDashboard() {
     progWrap.className = 'progress lg' + (pct >= 90 ? ' danger' : pct >= 75 ? ' warn' : '');
     $('#storageBar').style.width = `${pct.toFixed(1)}%`;
     $('#storageLabel').textContent = cap ? `${fmtBytes(used)} / ${fmtSIBytes(cap)} (${pct.toFixed(1)}%)` : 'Chưa gán layout';
-    $('#storageNote').textContent = cap
-      ? `Dung lượng phân bổ cho cluster: ${fmtSIBytes(cap)} (${fmtBytes(cap)}). Còn trống khoảng ${fmtBytes(Math.max(0, cap - used))}.`
-      : 'Chưa gán layout cho cluster. Hãy chạy garage layout assign & apply bằng CLI.';
 
     // Disk partition cards (from Garage v2.4.1 dataPartition / metadataPartition)
     const diskAvail = t.diskAvailable || 0;
@@ -406,10 +523,10 @@ async function loadDashboard() {
     $('#flowSummary').textContent = doneCount === 4 ? 'Sẵn sàng sử dụng' : `Hoàn thành ${doneCount}/4 bước`;
 
     const steps = [
-      { n: 1, done: step1, title: 'Tạo Bucket', desc: 'Tạo kho chứa S3 để lưu ảnh, tài liệu hoặc backup.', btn: 'Tạo bucket', fn: `switchTab('buckets'); setTimeout(openCreateBucketDialog, 60)` },
-      { n: 2, done: step2, title: 'Tạo Access Key', desc: 'Tạo khóa xác thực S3 riêng cho ứng dụng.', btn: 'Tạo key', fn: `switchTab('keys'); setTimeout(openCreateKeyDialog, 60)` },
-      { n: 3, done: step3, title: 'Gán quyền Key ↔ Bucket', desc: 'Cấp quyền Đọc / Ghi cho key trên bucket tương ứng.', btn: 'Phân quyền', fn: `switchTab('keys')` },
-      { n: 4, done: step4, title: 'Duyệt & Tải File', desc: 'Mở trình duyệt S3 để kéo-thả upload và xem trước ảnh.', btn: 'Mở File & ảnh', fn: `switchTab('objects')` },
+      { n: 1, done: step1, title: 'Tạo Bucket', desc: 'Kho chứa S3', btn: 'Tạo bucket', fn: `switchTab('buckets'); setTimeout(openCreateBucketDialog, 60)` },
+      { n: 2, done: step2, title: 'Tạo Access Key', desc: 'Khóa truy cập ứng dụng', btn: 'Tạo key', fn: `switchTab('keys'); setTimeout(openCreateKeyDialog, 60)` },
+      { n: 3, done: step3, title: 'Gán quyền', desc: 'Đọc / Ghi theo bucket', btn: 'Phân quyền', fn: `switchTab('keys')` },
+      { n: 4, done: step4, title: 'Duyệt File', desc: 'Upload & xem trước S3', btn: 'Mở File & ảnh', fn: `switchTab('objects')` },
     ];
     $('#flowSteps').innerHTML = steps.map((s) => `
       <div class="flow-step ${s.done ? 'done' : ''}">
@@ -474,13 +591,7 @@ function renderBuckets() {
   $('#bucketEmpty').classList.toggle('hidden', list.length > 0);
   if (!list.length) {
     $('#bucketList').innerHTML = '';
-    if (q) {
-      $('#bucketEmpty .empty-title').textContent = 'Không tìm thấy bucket khớp từ khóa';
-      $('#bucketEmpty .empty-desc').textContent = `Không có bucket nào khớp với “${q}”.`;
-    } else {
-      $('#bucketEmpty .empty-title').textContent = 'Chưa có bucket nào';
-      $('#bucketEmpty .empty-desc').innerHTML = 'Tạo bucket đầu tiên (ví dụ <code>media</code> hoặc <code>assets</code>) để bắt đầu lưu trữ file qua S3.';
-    }
+    $('#bucketEmpty .empty-title').textContent = q ? 'Không tìm thấy bucket khớp từ khóa' : 'Chưa có bucket nào';
     refreshIcons();
     return;
   }
@@ -730,8 +841,10 @@ function renderBucketDetailModal(b) {
         <i data-lucide="key-round"></i> Tạo Access Key mới để gán quyền
       </button>`;
   } else {
-    $('#bdAddKeyRow').innerHTML = `<span style="font-size:12px;color:var(--muted)">Tất cả Access Key hiện có đã được gán vào bucket này.</span>`;
+    $('#bdAddKeyRow').innerHTML = '';
+    $('#bdAddKeyRow').classList.add('hidden');
   }
+  if (unassigned.length || !state.keys.length) $('#bdAddKeyRow').classList.remove('hidden');
 
   // Tab 2: Quotas, Website, Aliases
   $('#bdMaxSizeMB').value = b.quotas?.maxSize ? Math.round(b.quotas.maxSize / (1024 * 1024)) : '';
@@ -925,7 +1038,7 @@ function renderKeys() {
           </button>
         </div>`;
     } else {
-      grantFooter = `<div style="font-size:12px;color:var(--muted);padding-top:2px">Key này đã được phân quyền trên tất cả bucket hiện có.</div>`;
+      grantFooter = '';
     }
 
     return `
@@ -1824,8 +1937,12 @@ function initEvents() {
     });
   });
 
+  document.addEventListener('click', closeCSelect);
+  window.addEventListener('resize', closeCSelect);
+  $('#contentScroll').addEventListener('scroll', closeCSelect, { passive: true });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
+      if (activeCSelect) { closeCSelect(); return; }
       closeAllDialogs();
       closeSidebarMobile();
     }
